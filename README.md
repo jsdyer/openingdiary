@@ -1,229 +1,60 @@
-# CoolCode browser tool template
+# Opening Diary
 
-A starting point for independent tools at `coolcode.ca/<repo>/`: a working local-text
-example, responsive UI, Python standard-library build, Node tests, PR checks and Pages
-publication. No npm install is needed.
-
-## Using the example
+By Jeffrey Dyer · [Open Opening Diary](https://coolcode.ca/openingdiary/)
 
 <!-- coolcode:guide -->
-The page opens with four city names and three cleaned lines. Edit the repeated Halifax entry to see the result change, or replace the example with your own list.
+Try the Sicilian Defense in the fictional diary. Three wins, a draw and two losses give a 50% win rate. Select a game to replay its moves, or compare the same opening as White and Black in Habits.
 <!-- /coolcode:guide -->
 
-For a real tool, replace this paragraph with one or two plain-text sentences
-about an example, a limit or how to interpret the results. Keep the source,
-coverage, refresh behaviour and a worked example in this README as appropriate.
-When updating a tool, revise any details its behaviour has changed and keep the
-homepage's shorter data-source sentence in `tool.json` accurate.
-The hub imports the marked note into the catalogue README.
+## Study a player
 
-## One-time template setup
+Enter any public Chess.com username. The app finds the latest archive month and reads its games. To examine other years, change **From** and **Through** and choose **Load range**. **Select all months** fills those two controls without starting the download. Months are requested in sequence, newest first. Long histories take time and memory. **Stop loading** shows the completed portion with its coverage. A different username starts a new diary.
 
-Enable **Settings → General → Template repository** here. This repository does not
-need Pages enabled: its workflow builds/tests but intentionally skips deployment.
-New copies also skip deployment until `scripts/init.py` sets the tool ID to match
-their repository name. This lets you create the repo before configuring Pages.
+**Open PGN file** reads a local text file. Pick the player to study. Standard PGN headers must identify both players and a completed result, followed by the main line of moves in standard algebraic notation. Export games without private comments if you plan to share a file elsewhere. Alternate lines and comments do not enter this analysis. A replay stops at unsupported notation. Original game pages are available only for valid Chess.com game links.
 
-## Start a new tool
+Filter by month, playing colour, pace and result or type an opening name, ECO code or opponent. Select an opening family or variation to limit the diary to its games. Remove the active filter chip or press **Reset** to widen the selection. **Habits** compares time controls, colours, weekdays, finish times and months. Each chart scales its bars to its busiest group. The board highlights the last move. Use the slider, move buttons, recorded notation or flip the board.
 
-1. Select **Use this template → Create a new repository**, choose owner `jsdyer`,
-   a unique lowercase name such as `my-tool`, and public visibility.
-2. Clone the new repository. Use Python 3.12+ and Node 24+.
-3. Set the identity, using a slug that matches the repository name:
+## Sources, privacy and interpretation
+
+- The [Chess.com Published Data API](https://support.chess.com/en/articles/9650547-what-is-the-pubapi-and-how-do-i-use-it) is read on demand, without a key. The browser contacts `https://api.chess.com/pub/player/{username}/games/archives` and `https://api.chess.com/pub/player/{username}/games/{YYYY}/{MM}` directly. Only visitor-requested lookups leave the browser. The app sends neither the PGN file nor the username to CoolCode. No user data is embedded in share URLs or deliberately saved to browser storage. The browser's normal HTTP cache may apply. Clear removes the current diary from the page.
+- The API can return cached or incomplete results, especially for the current month. Requests are serial and a rate limit stops further collection. Loaded months are reused until the diary changes. **Find games** starts a fresh lookup. There is no scheduled player collection, shared database or server-side game archive.
+- Only completed standard games from the ordinary starting position count. Draws count in the denominator of wins divided by games. The player is matched case-insensitively. Duplicate game links count once. Separate PGN records without valid game links count independently. PGN tags are taken as supplied. A small sample or a filter on game outcome can make a percentage misleading.
+- The service reports finish times in UTC. For a file, the end date takes precedence over UTCDate and Date. Unknown dates and uncertain UTC finish hours stay in separate groups. PGN clocks are shown as supplied or converted from seconds. Online speed classes come directly from the archive.
+- The [Lichess opening dictionary](https://github.com/lichess-org/chess-openings/tree/48a8c0e733facfdc9a3723fe882e51ec28014074) is a fixed CC0 reference. Matching uses the longest exact main-line prefix and may differ from Chess.com's labels, particularly after a transposition. A family combines names up to the first colon. Unmatched games use a supplied Opening tag or appear as unclassified. The game position uses [chess.js 1.4.0](https://www.npmjs.com/package/chess.js/v/1.4.0) by Jeff Hlywa, redistributed with its [BSD licence](web/vendor/chess-LICENSE.txt). The board and pieces are original. This independent project has no affiliation with either platform.
+- The starting example uses invented records with legal opening sequences and fictional outcomes. It is available offline from the built site without contacting Chess.com.
+
+## Expand or customize
+
+Edit `web/config.mjs` to change the number of rows per page or add an example such as `['d4 d5 c4 dxc4', 'WDLL']`. Each letter is a result for the example player. The tests exercise extra lines. Real player choices and date ranges come from the current input. A normal push updates examples.
+
+To review the opening book, download the five upstream TSV files at the pinned revision. Regenerate the dictionary with the Python standard library.
 
 ```sh
-python3 scripts/init.py my-tool --title "My Tool" --description "Describe what this tool does." --theme clay
+mkdir -p /tmp/opening-book
+rev=48a8c0e733facfdc9a3723fe882e51ec28014074
+for part in a b c d e
+do
+  curl --fail --location "https://raw.githubusercontent.com/lichess-org/chess-openings/$rev/$part.tsv" --output "/tmp/opening-book/$part.tsv"
+done
+python3 scripts/import_book.py /tmp/opening-book
 ```
 
-Choose a starting palette that suits the subject and varies the look of neighbouring tools.
-`clay` uses warm terracotta, `orchid` uses lavender, `cobalt` pairs blue with gold,
-and `lagoon` pairs deep teal with coral. Clay, orchid and the original `forest` adapt to
-dark mode. Cobalt and lagoon stay dark. Omitting `--theme` preserves the current choice.
-You can also edit `data-theme` directly on the HTML element. Replace the example layout
-and customize the palette in `web/style.css`. Check populated results, labels, focus and
-print output. Give each chart a text equivalent and distinguish series beyond colour.
+For a new edition, update the revision in this file, `scripts/import_book.py` and `web/index.html` after reviewing its terms. Commit the validated dictionary. Review the chess.js package and its licence separately when upgrading. The vendored module is its ESM distribution with indentation normalized and trailing whitespace and the source map reference removed.
 
-Review the category, tags and icon in `tool.json`. `access: "browser"` tells the main
-catalogue that the tool works immediately without installation. `--owner` supports a different
-GitHub owner, but only projects owned by `jsdyer` inherit the CoolCode domain.
+## Build, test and publish
 
-4. Replace the example in `web/` and its tests. Open the real tool at a phone width. Can a
-   first-time visitor tell what is shown and try the main action? On a map, put the
-   selected place, meaning of the markers and observation date beside the map. On a
-   calculator, a labelled editable example can show the inputs and their result together.
-   If the tool needs the visitor’s own file or a live lookup, identify the input and what
-   they will get before asking for it. Update the privacy explanation, source attribution
-   and README for the finished tool. Keep the commitments link near the introduction on
-   the main page and each common-use page. Publish source and date details beside
-   data-backed results. Label external lookups and explain which inputs they send.
-5. Test and preview:
+Use Node 24 and Python 3.12+. The site has no build-time service dependency. Playwright is only needed for browser tests.
 
 ```sh
 node --test tests/*.test.mjs
 python3 -m unittest discover -s tests -v
 python3 scripts/build.py
-python3 -m http.server 8000 --directory dist
-```
-
-Open `http://localhost:8000/`. The example trims lines, skips blanks and removes exact
-duplicates, preserving first-seen order and capitalization. It processes the text in tab memory. Update that explanation if your app behaves differently.
-
-CI also tests the browser flow and mobile layout at a project subpath. Replace the
-sample assertions in `tests/browser_smoke.py` when implementing your own UI. To run
-that check locally (optional for ordinary preview):
-
-```sh
-python3 -m venv .venv
-. .venv/bin/activate
 python3 -m pip install -r tests/browser-requirements.txt
-python3 -m playwright install --with-deps chromium
+python3 -m playwright install chromium
 python3 tests/browser_smoke.py
-```
-
-Playwright is a test-only dependency; the app and its static build do not use it.
-
-## Expand or customize
-
-Every implemented tool should replace this section with its actual configuration
-path and a working example. A small `config.json` can hold default entities,
-query presets, source choices and request limits. Those defaults should be useful
-starting points, while visitors can enter other valid inputs whenever the source
-supports them. Keep provider limits explicit and separate from the starter list.
-
-Derive counts, filters and item validation from the current data. Do not require
-exactly the initial number of items. Add a test that expands the configuration,
-and keep historical captures readable when their coverage differs from today's
-watchlist. Display the selected capture date accurately.
-
-Document which changes need only a normal code push and which also need a data
-refresh. Include the refresh command or exact GitHub workflow and input, followed
-by the publication step. A successful code build need not mean a new collection
-has been fetched. The starter itself has no external collection or refresh.
-
-## Navigation on public pages
-
-Every public page that can be opened directly should show the current tool
-home link and the CoolCode search box. This includes results, records, maps,
-guides and source notes. Keep ordinary HTML links usable without JavaScript.
-
-Run all page generators before `finish_navigation(stage)`. For initialized
-CoolCode projects this adds the finder alone where neither shared bundle
-already supplies it. It leaves visit counting unchanged. Redirects and HTML
-fragments are skipped. Mark isolated inputs, embed-only documents and
-standalone exports with `data-no-coolcode-layout` on the body and leave out
-shared scripts there. Shared navigation hides in frames and print. Verify
-one nested URL on the published site, including keyboard use and mobile width.
-
-## Publish and register
-
-When the actual tool is ready, in the **new tool repository** set **Settings → Pages → Build and deployment →
-Source → GitHub Actions**. Push to `main`, or manually run **Browser tool · Check and
-publish** after enabling Pages. If the initial deployment ran before Pages was enabled,
-enable it and rerun. PRs only check/build and provide a downloadable preview artifact.
-
-Keep `{{VISIT_COUNTER}}` in the page head and `{{ISSUE_LINK}}` in the footer when replacing the starter UI. The build enables these for initialized CoolCode repositories. The shared counter records aggregate opens on coolcode.ca by public tool ID. Toolbox inputs and URL parameters are excluded. The issue link opens a reporting form with the tool already selected.
-
-Keep app-owned asset paths and module imports relative. Check `https://coolcode.ca/my-tool/`.
-Do not add a CNAME or set `coolcode.ca` as this project's custom domain; the account
-site supplies it. Only successful `main` builds deploy.
-
-After verifying the app, copy the reviewed object from `tool.json` into `data/tools.json`
-in [the main site](https://github.com/jsdyer/jsdyer.github.io). Each tool still builds
-independently. The hub generates the visitor Worker ID list, watchdog targets and sitemap; deploy and verify the affected services before considering the release complete. Update the hub record when listing metadata changes; the hub is the
-authority for discovery. Every change must follow the [mandatory lifecycle](https://github.com/jsdyer/jsdyer.github.io/blob/main/docs/tool-lifecycle.md). App-only changes may leave integrations unchanged, but this must be checked; documentation, source fields, schedules and registration changes also require the hub update.
-
-The main site separates **Use in your browser** from **Install yourself**. An app
-that asks for a file is still a browser tool. Standalone Linux packages should start
-in their own repositories with their own build/release workflow, rather than copying
-this browser-only scaffold. Their hub record uses `access: "install"`, links to an
-installation guide, and includes `requirements`.
-
-## Files
-
-| Path | Purpose |
-| --- | --- |
-| `tool.json` | Page metadata and a ready-to-copy catalogue record |
-| `web/` | HTML, responsive CSS, DOM interactions and separate model logic |
-| `scripts/build.py` | Escape metadata and build `web/` into `dist/` |
-| `scripts/init.py` | Set a new project's identity |
-| `scripts/add_schedule_guard.py` | Add an opt-in guard for explicitly selected scheduled collectors |
-| `tests/` | Application and builder tests |
-| `.github/workflows/pages.yml` | Check PRs and publish successful main builds |
-| `AGENTS.md` | Instructions for future coding work |
-
-Namespace optional storage as `coolcode:<tool-id>:<key>`; CoolCode paths share a
-browser origin. Don't save pasted text/uploads by default. Document external APIs
-and send only the information needed for the selected action. Never embed secrets.
-
-Scheduled refresh is opt-in. Validate source data before deploying, display its date,
-and preserve the last good deployment on failure. Public-repository schedules can
-stop after 60 days without repository activity.
-
-When adding a collector with `on.schedule`, also keep `workflow_dispatch` available
-for the independent Linux server scheduler. Generate a separate schedule guard,
-listing every scheduled collector in the repository:
-
-```sh
-python3 scripts/add_schedule_guard.py --repository jsdyer/my-tool .github/workflows/pages.yml
-```
-
-Replace the repository and workflow paths with the real values. Review the generated
-allowlist, commit `.github/workflows/schedule-guard.yml`, and verify its first push
-run. Re-run the command with the complete list when adding, renaming or removing a
-collector. The guard runs weekly, independently of collector failures, and calls
-GitHub's enable-workflow API for those paths and itself. It restores workflows
-disabled for inactivity and preserves manually disabled workflows. It does not
-fetch data, create dummy commits or change source/check timestamps.
-
-This is an interim mitigation: GitHub does not document active-workflow renewal as
-a permanent exemption, and scheduled runs can be delayed or dropped. Register the
-collector and its freshness expectations in the independent server scheduler too.
-Document its real data check, collection and publication steps in the tool README.
-The starter has no scheduled collector and therefore ships no recurring guard job.
-
-Templates don't propagate future edits automatically. Adopt fixes explicitly and
-consider a versioned reusable workflow once several tools confirm the shared process.
-Choose and add the intended software license before distributing a new project.
-
-## Search metadata
-
-Initialize the page title with a concise task phrase, while keeping the creative
-app name in `--title`:
-
-```sh
-python3 scripts/init.py line-cleaner --title "Line Cleaner" --description "Trim lines and remove exact duplicates in your browser." --search-title "Trim Lines & Remove Duplicates"
-```
-
-The build adds static `WebApplication` JSON-LD, a free CAD offer and social metadata.
-For initialized jsdyer tools it also adds the canonical CoolCode URL. Forks and the
-uninitialized template do not claim a CoolCode canonical. Review the application
-category in `scripts/build.py` when adapting the tool; the starter is a utility.
-Do not invent ratings or reviews. Search markup does not guarantee a rich result.
-
-For a saved public dataset, pass Dataset objects to `add_search_metadata` from the
-app builder, with actual source attribution, licence, coverage and download URLs.
-Derive counts and dates from the same snapshot used by the app and show those details
-on the page. Keep source edition, retrieval and page-build time distinct. Omit an
-unknown source modification date instead of setting it to the current build time.
-Read the hub's `docs/search-discovery.md` for the release checklist.
-
-## Publish a preconfigured common-use page
-
-Choose a task that works on arrival. Give it its own HTML title, heading, short description, and a starting result a visitor can change. The starter can build reviewed pages from a repository-level `common-pages/` directory. The optional example under `examples/` cleans a duplicate city list and shows the original and cleaned values in its first HTML response.
-
-To preview the example with the starter application:
-
-```sh
-cp -r examples/common-pages common-pages
-python3 scripts/build.py
 python3 -m http.server 8000 --directory dist
 ```
 
-Open `http://localhost:8000/remove-duplicate-cities/` and edit the list. New tools can use their own calculator, filters and source data in place of this example. For each published page:
+The browser test uses a controlled archive response. For a manual source check, look up a known player, select a historical month, compare the counts against its monthly endpoint and verify a game link. Keep personal records out of test fixtures.
 
-1. Add its directory slug, task title and description to `common-pages/manifest.json` and its HTML to `common-pages/<slug>.html`. The builder accepts one lowercase slug per page.
-2. Reference shared assets through `{{ASSET_PREFIX}}` in that HTML, retain the root tool ID and reporting placeholders, and use relative links within the tool. The builder generates that page's canonical and social metadata. The primary landing page keeps its existing search title. The root page's `<!-- common-use-links -->` marker renders links to the configured pages.
-3. Test the working preset from its actual directory. Check its static result, editable inputs, canonical, assets and stats ID. A tool that generates its own pages can perform these same checks in its custom builder.
-4. Add a matching entry to the existing tool's hub record in `data/tools.json`, for example `"use_cases": [{"title": "Remove duplicate cities from a list", "path": "remove-duplicate-cities/"}]`. Push the working app, verify the public URL, then publish its catalogue and sitemap entry.
-
-The default build publishes only the main tool. Publishing an example requires explicitly copying or authoring its definitions. Keep personal inputs and transient combinations out of common-use URLs.
+Enable GitHub Pages with Actions as the source. Push to main to validate and publish `dist/` through **Browser tool · Check and publish**. Pull requests only run checks. The hub maintains navigation, search, catalogue and reporting registration independently. Keep its guide and source records synchronized after changes.
